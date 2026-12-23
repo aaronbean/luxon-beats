@@ -161,7 +161,8 @@ test('parses date-only reference strings in the host local timezone', () => {
 function browserContext() {
     const context = vm.createContext({});
     context.self = context;
-    const luxonPath = path.join(path.dirname(require.resolve('luxon/package.json')), 'build', 'global', 'luxon.min.js');
+    const luxonDirectory = path.resolve(path.dirname(require.resolve('luxon')), '..', '..');
+    const luxonPath = path.join(luxonDirectory, 'build', 'global', 'luxon.min.js');
     vm.runInContext(fs.readFileSync(luxonPath, 'utf8'), context);
     return context;
 }

@@ -1,6 +1,6 @@
 {
   "name": "luxon-beats",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Swatch Internet Time (.beats) extension for Luxon with custom format token support",
   "keywords": [
     "luxon",

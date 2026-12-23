@@ -24,7 +24,8 @@ function pack(directory) {
 
 try {
     const packageTarball = pack(root);
-    const luxonTarball = pack(path.dirname(require.resolve('luxon/package.json')));
+    const luxonDirectory = path.resolve(path.dirname(require.resolve('luxon')), '..', '..');
+    const luxonTarball = pack(luxonDirectory);
     const luxonTypesTarball = pack(path.dirname(require.resolve('@types/luxon/package.json')));
     fs.writeFileSync(path.join(temporaryDirectory, 'package.json'), '{"private":true}');
     runNpm([

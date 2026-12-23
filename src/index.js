@@ -21,7 +21,7 @@ function formatCentibeats(milliseconds) {
     return `${whole}.${fraction}`;
 }
 
-function replaceBeatTokens(format, values) {
+function replaceBeatTokens(format, values, escapedQuotePlaceholder) {
     let output = '';
     let inQuotedLiteral = false;
 
@@ -31,7 +31,7 @@ function replaceBeatTokens(format, values) {
         if (character === "'") {
             output += character;
             if (format[index + 1] === "'") {
-                output += format[index + 1];
+                output += escapedQuotePlaceholder;
                 index += 1;
             } else {
                 inQuotedLiteral = !inQuotedLiteral;
@@ -53,7 +53,7 @@ function replaceBeatTokens(format, values) {
                 (!next || !/[A-Za-z]/.test(next));
 
             if (token && hasTokenBoundary) {
-                output += `'${values[token]}'`;
+                output += values[token];
                 index += token.length - 1;
                 continue;
             }
@@ -126,8 +126,13 @@ function toFormat(dateTime, format, options) {
         BBB: wholeBeats.toString().padStart(3, '0'),
         B: wholeBeats.toString(),
     };
+    let escapedQuotePlaceholder = '\uE000';
+    while (format.includes(escapedQuotePlaceholder)) {
+        escapedQuotePlaceholder += '\uE000';
+    }
 
-    return dateTime.toFormat(replaceBeatTokens(format, values), options);
+    return dateTime.toFormat(replaceBeatTokens(format, values, escapedQuotePlaceholder), options)
+        .split(escapedQuotePlaceholder).join("'");
 }
 
 const luxonBeats = { beats, fromBeats, toFormat };

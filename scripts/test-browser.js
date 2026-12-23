@@ -18,7 +18,8 @@ async function main() {
                 assert.ok(version.startsWith(process.env.EXPECTED_BROWSER_VERSION), `Unexpected ${name} version: ${version}`);
             }
             const page = await browser.newPage();
-            const luxonPath = path.join(path.dirname(require.resolve('luxon/package.json')), 'build', 'global', 'luxon.min.js');
+            const luxonDirectory = path.resolve(path.dirname(require.resolve('luxon')), '..', '..');
+            const luxonPath = path.join(luxonDirectory, 'build', 'global', 'luxon.min.js');
             await page.addScriptTag({ path: luxonPath });
             await page.addScriptTag({ path: path.join(__dirname, '..', 'dist', 'index.js') });
             const result = await page.evaluate(() => {
@@ -40,7 +41,7 @@ async function main() {
                 noPrototypePatch: true,
             });
 
-            const esmLuxonPath = path.join(path.dirname(require.resolve('luxon/package.json')), 'build', 'es6', 'luxon.mjs');
+            const esmLuxonPath = path.join(luxonDirectory, 'build', 'es6', 'luxon.mjs');
             const esmEntryPath = path.join(__dirname, '..', 'dist', 'index.mjs');
             await page.route('https://luxon-beats.test/**', async route => {
                 const pathname = new URL(route.request().url()).pathname;
