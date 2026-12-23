@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+        luxon: ['3.0.0', '3.7.2']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false luxon@${{ matrix.luxon }}
+      - run: npm test
+      - run: npm run check
+      - if: matrix.node == 24 && matrix.luxon == '3.7.2'
+        run: npm run pack:check
+      - if: matrix.node == 24 && matrix.luxon == '3.7.2'
+        run: npm run test:package
+
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:browser -- ${{ matrix.browser }}
+
+  browser-minimum:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            playwright: '1.29.2'
+            version: '109.'
+          - browser: firefox
+            playwright: '1.36.0'
+            version: '115.'
+          - browser: webkit
+            playwright: '1.29.2'
+            version: '16.4'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install isolated historical browser driver
+        run: npm install --prefix "$RUNNER_TEMP/playwright-minimum" --no-save --ignore-scripts --no-audit --no-fund playwright@${{ matrix.playwright }}
+      - name: Install historical browser
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/playwright-minimum/node_modules/playwright
+        run: node "$PLAYWRIGHT_MODULE/cli.js" install --with-deps ${{ matrix.browser }}
+      - name: Test historical browser
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/playwright-minimum/node_modules/playwright
+          EXPECTED_BROWSER_VERSION: ${{ matrix.version }}
+        run: npm run test:browser -- ${{ matrix.browser }}
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm audit --audit-level=high
